@@ -1,0 +1,133 @@
+/* Checkers Helper: only what's particular to this app.
+   The frame, controls, pieces and the turn line come from Playset (playset.css). */
+
+/* ---------- board ---------- */
+
+/* 8 × 8 squares, played on the dark ones: green and buff, like a tournament board. */
+.board {
+  --sq: 42px;
+  --board-dark: color-mix(in srgb, var(--ps-piece-green) 78%, var(--ps-piece-dark));
+  --board-light: var(--ps-piece-light);
+  border-radius: var(--ps-radius);
+  box-shadow: 0 0 0 4px var(--ps-surface-3);
+  display: grid;
+  grid-template-columns: repeat(8, var(--sq));
+  margin: 4px auto;
+  overflow: hidden;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  width: fit-content;
+}
+
+.square {
+  align-items: center;
+  display: flex;
+  height: var(--sq);
+  justify-content: center;
+  position: relative;
+  transition: background-color var(--ps-ease);
+  width: var(--sq);
+}
+
+.square.light { background: var(--board-light); }
+.square.dark { background: var(--board-dark); --ps-ring-gap: var(--board-dark); }
+
+.square > .ps-dot {
+  --ps-dot-size: calc(var(--sq) - 10px);
+  align-items: center;
+  color: var(--ps-piece-light);
+  display: inline-flex;
+  justify-content: center;
+  transition: background-color var(--ps-ease), opacity var(--ps-ease);
+}
+
+/* Black pieces get a thin light rim, so they stand out on the dark squares. */
+.square > .ps-dot.black:not(.ps-dot--ghost) {
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.18), inset 0 -2px 0 rgb(0 0 0 / 0.2);
+}
+
+.square > .ps-dot.black.is-suggested {
+  box-shadow: 0 0 0 2px var(--ps-ring-gap), 0 0 0 4px var(--ps-accent);
+}
+
+/* A king: a crown on the piece. */
+.square > .ps-dot > svg {
+  height: 58%;
+  width: 58%;
+}
+
+.square.empty > .ps-dot:not(.ps-dot--ghost) {
+  visibility: hidden;
+}
+
+/* The piece being moved, where it can go, and what it has jumped so far. */
+.square.is-picked {
+  background: color-mix(in srgb, var(--ps-accent) 45%, var(--board-dark));
+  --ps-ring-gap: color-mix(in srgb, var(--ps-accent) 45%, var(--board-dark));
+}
+
+.square.target::after,
+.square.step::after {
+  background: var(--ps-accent-soft);
+  border-radius: 50%;
+  content: "";
+  height: 30%;
+  position: absolute;
+  width: 30%;
+}
+
+.square.step::after {
+  background: var(--ps-accent);
+  height: 22%;
+  width: 22%;
+}
+
+.square.jumped > .ps-dot {
+  opacity: 0.35;
+}
+
+.board:not(.over) .square.dark:not(:disabled):hover {
+  background: color-mix(in srgb, var(--ps-accent) 22%, var(--board-dark));
+}
+
+.square:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.square:focus-visible {
+  outline: 3px solid var(--ps-accent);
+  outline-offset: -3px;
+}
+
+.board.editing {
+  outline: 2px dashed var(--ps-accent);
+  outline-offset: 7px;
+}
+
+.board.over .square > .ps-dot {
+  opacity: 0.8;
+}
+
+/* ---------- help ---------- */
+
+.hint {
+  margin: var(--ps-space-4) 6px 0;
+  min-height: 2.8em;
+  text-align: center;
+}
+
+/* ---------- tools ---------- */
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ps-space-2);
+  justify-content: center;
+  margin-top: var(--ps-space-4);
+}
+
+@media (min-width: 960px) {
+  .ps-pane > .tools { margin-top: 0; }
+}
