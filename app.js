@@ -30,6 +30,26 @@ const shown = (minnie) => (editing ? { state: C.stateFor(editing.b, editing.play
 
 const sameStart = (move, path) => path.every((sq, k) => move[k] === sq);
 
+/* ---------- the keyboard's place ---------- */
+
+// A square can't hold the keyboard's focus while it's disabled (once played, or on MinnieMax's
+// turn), so the last one used with the keyboard is remembered, and gets the focus back.
+let keyboardAt = null;
+boardEl.addEventListener("keydown", (e) => { keyboardAt = e.target; });
+document.addEventListener("focusin", (e) => { if (keyboardAt) keyboardAt = boardEl.contains(e.target) ? e.target : null; });
+document.addEventListener("pointerdown", () => { keyboardAt = null; });
+
+/** If the focus was lost from the board, give it to the nearest square that can take it. */
+function keepKeyboardPlace(els, cols) {
+  const at = els.indexOf(keyboardAt);
+  const now = document.activeElement;
+  if (at < 0 || (now && now !== document.body && !now.disabled)) return;
+  const far = (i) => Math.hypot(Math.floor(i / cols) - Math.floor(at / cols), (i % cols) - (at % cols));
+  let to = -1;
+  els.forEach((el, i) => { if (!el.disabled && el.tabIndex >= 0 && (to < 0 || far(i) < far(to))) to = i; });
+  if (to >= 0) els[to].focus({ preventScroll: true });
+}
+
 /* ---------- drawing ---------- */
 
 function buildBoard() {
@@ -38,7 +58,6 @@ function buildBoard() {
     el.type = "button";
     el.className = "ps-plain square" + (C.dark(i) ? " dark" : " light");
     el.dataset.i = i;
-    el.setAttribute("role", "gridcell");
     el.innerHTML = '<span class="ps-dot"></span>';
     boardEl.appendChild(el);
     return el;
@@ -94,6 +113,7 @@ function render(minnie) {
     if (editing && C.dark(i)) label += ", tap to change";
     else if (targets.has(i)) label += ", move here";
     else if (best && i === best[0]) label += ", best move: this piece";
+    else if (best && i === best[best.length - 1]) label += ", best move: to here";
     el.setAttribute("aria-label", label);
   });
 
@@ -113,6 +133,7 @@ function render(minnie) {
   editEl.disabled = aiTurn;
   editEl.classList.toggle("ps-btn--primary", !!editing);
   clearEl.hidden = !editing;
+  keepKeyboardPlace(cells, 8);
 }
 
 function hintText(state, player, over, playing, aiTurn, moves) {
@@ -131,7 +152,7 @@ function hintText(state, player, over, playing, aiTurn, moves) {
   const what = C.captured(scores[0].move).length > 1 ? "the ringed piece, jumping along the marks" : "the ringed piece to the faint one";
   if (kind === "win") return mine === 1 ? `${me} wins by moving ${what}.` : `Best move: ${what}. ${me} can force a win in ${mine} moves.`;
   if (kind === "lose") return `${them} can force a win from here. Best try: ${what}.`;
-  return `Best move, looking ${scores[0].depth} moves ahead: ${what}.`;
+  return `Best move, looking ${scores[0].depth === 1 ? "1 move" : `${scores[0].depth} moves`} ahead: ${what}.`;
 }
 
 /* ---------- thinking ---------- */
@@ -207,6 +228,7 @@ function stopEditing(minnie) {
   const next = C.stateFor(b, player);
   if (next.b !== state.b) minnie.pushState(next, player);
   else if (player !== was) minnie.replaceState(next, player);
+  else if (minnie.isAiTurn()) minnie.replaceState(state, player); // nothing changed, but MinnieMax was given this side meanwhile
   else think(minnie); // nothing changed: just show the advice again
 }
 
@@ -229,7 +251,8 @@ new MinnieMax({
   getMoves: ({ state, player }) => C.getMoves(state, player),
   getNextState: ({ state, player, move }) => C.getNextState(state, player, move),
   getStateScore: ({ state, player, movesRemaining }) => C.getStateScore(state, player, movesRemaining),
-  isGameOver: ({ state }) => C.isOver(state),
+  // While the board is being edited the game waits, so MinnieMax doesn't move and drop the edit.
+  isGameOver: ({ state }) => !!editing || C.isOver(state),
   getStateKey: ({ state, player }) => state.b + player,
   isValidState: ({ state, player }) => {
     const ok = C.normalize(state, player);
@@ -247,7 +270,8 @@ new MinnieMax({
       const i = Number(sq.dataset.i);
       if (editing) {
         if (!C.dark(i)) return;
-        editing.b = editing.b.slice(0, i) + NEXT_PIECE[editing.b[i]] + editing.b.slice(i + 1);
+        const b = editing.b.slice(0, i) + NEXT_PIECE[editing.b[i]] + editing.b.slice(i + 1);
+        editing.b = C.stateFor(b, editing.player).b; // a man put on its crowning row is a king at once
         return render(minnie);
       }
       tap(minnie, i);
