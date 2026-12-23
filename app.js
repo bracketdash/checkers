@@ -331,6 +331,7 @@ new MinnieMax({
       tap(minnie, i);
     });
     flipEl.addEventListener("click", () => {
+      stopMoving();
       turnAround(!flipped);
       Playset.store.write(FLIP_KEY, flipped);
       render(minnie);
