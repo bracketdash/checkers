@@ -41,7 +41,7 @@
   color: var(--ps-piece-light);
   display: inline-flex;
   justify-content: center;
-  transition: background-color var(--ps-ease), opacity var(--ps-ease);
+  /* No fades here: a piece that moves would still be changing color on its way. */
 }
 
 /* Black pieces get a thin light rim, so they stand out on the dark squares. */

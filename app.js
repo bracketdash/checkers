@@ -93,7 +93,7 @@ function render(minnie) {
     else if (best && i === best[best.length - 1]) cls += " ps-dot--ghost is-suggested " + COLOR_CLASS[s];
     if (best && piece !== "." && i === best[0]) cls += " is-suggested";
     dot.className = cls;
-    dot.innerHTML = C.isKing(piece) ? CROWN : "";
+    if (!!dot.firstChild !== C.isKing(piece)) dot.innerHTML = C.isKing(piece) ? CROWN : ""; // left alone if it's right, as it may be moving
     el.classList.toggle("empty", piece === ".");
     el.classList.toggle("is-picked", i === at);
     el.classList.toggle("target", targets.has(i));
@@ -223,13 +223,13 @@ function animate(minnie) {
     boardEl.append(ghost);
     const shownBefore = k < already;
     const gone = run(ghost, [{ opacity: shownBefore ? 0.35 : 1, transform: "none" }, { opacity: 0, transform: "scale(0.6)" }],
-      { delay: shownBefore ? 0 : landings[k - already] - 170, duration: 260, easing: "ease-in" });
+      { delay: shownBefore ? 0 : landings[k - already] - 170, duration: 260, easing: "ease-in", fill: "both" });
     gone.onfinish = gone.oncancel = () => ghost.remove();
   });
 
   // A man that's just been crowned gets its crown once it's there.
   const to = move[move.length - 1], crown = cells[to].querySelector("svg");
-  if (crown && !C.isKing(before.state.b[move[0]])) run(crown, [{ opacity: 0, transform: "scale(2)" }, { opacity: 1, transform: "none" }], { delay: end, duration: 220 });
+  if (crown && !C.isKing(before.state.b[move[0]])) run(crown, [{ opacity: 0, transform: "scale(2)" }, { transform: "none" }], { delay: end, duration: 220 });
 
   minnie.minMoveTime = (end + 450) / rate(); // MinnieMax's next move waits for this one to play out
 }
