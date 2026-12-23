@@ -205,9 +205,21 @@
 
   const count = (b, s) => b.split("").filter((p) => sideOf(p) === s).length;
 
+  /**
+   * The move that led to the last step of a game, to mark it on the board. null when there isn't one
+   * to show: a new game, or a board that was edited.
+   */
+  function lastMove(history) {
+    const [before, now] = history.length > 1 ? history.slice(-2) : [];
+    if (!before) return null;
+    const state = normalize(before.state, before.player);
+    const move = getMoves(state, before.player).find((m) => getNextState(state, before.player, m).state.b === now.state.b);
+    return move || null;
+  }
+
   const api = {
     SIZE, WIN, DRAW_PLIES, NAMES, initialState, isOver, dark, isKing, sideOf, jumpsFrom, movesFor, getMoves,
-    captured, isLegal, apply, getNextState, stateFor, normalize, promise, getStateScore, outcome, symbolOf, other, count,
+    captured, isLegal, apply, getNextState, stateFor, normalize, promise, getStateScore, outcome, symbolOf, other, count, lastMove,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.Checkers = api;

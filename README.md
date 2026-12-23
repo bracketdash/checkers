@@ -1,10 +1,10 @@
 # Checkers Helper
 
 1. Go here: https://bracketdash.github.io/checkers/
-2. Play the game as normal, by American rules: tap a piece, then where to move it. For a chain of jumps, tap each landing in turn. Black goes first, from the bottom of the board.
+2. Play the game as normal, by American rules: tap a piece, then where to move it. For a chain of jumps, tap each landing in turn. Black goes first, from the bottom of the board. The last move is marked in yellow, where the piece was and where it went. Sitting on Red's side? Tap the arrows above the board to turn it around.
 3. Only pieces that can move can be tapped, and when a jump is there to be made, only the pieces that can jump: jumping is compulsory.
 4. See the best next move: the ringed piece goes to the faint one, stopping on the small marks along the way for a chain of jumps. The hint says how the game will go: a forced win (and how soon), or the best try when it's lost.
-5. To match a game already in progress, tap Edit board, tap dark squares to change them (black, black king, red, red king, empty), then tap Done. Switch whose turn it is at any time and undo moves.
+5. To match a game already in progress, tap Edit board, tap dark squares to change them (black, black king, red, red king, empty), then tap Done. Switch whose turn it is at any time and undo moves (on a phone, with the arrow beside whose turn it is).
 6. Or play against MinnieMax: the control bar has a row for each player: P1 for Black (who moves first) and P2 for Red. Choose Low, Mid or High in one row and MinnieMax plays that side by itself, thinking that hard; Manual, the default, is you. *Highlight best move*, under the rows, shows you the best move on your turns; untick it to play on your own. Choose an effort in both rows to watch MinnieMax play itself.
 
 ## How it works
@@ -17,4 +17,4 @@ The suggestions come from [MinnieMax](https://github.com/bracketdash/minnie-max)
 
 [MinnieMax](https://bracketdash.github.io/minnie-max/) does the thinking and draws the control bar, and [Playset](https://bracketdash.github.io/playset/) draws the page: its stylesheet, the pieces, the help window and the light / dark / system switch. Playset's utils plugin moves between squares with the arrow keys. All of it loads from jsDelivr, so the folder is just the page, `app.js` (the page's code), `checkers.js` (the rules and scoring) and `styles.css`. Open `index.html` straight from disk, or see it live.
 
-Tests: `npm install`, then `npm test`. `tests/checkers.test.js` checks moves, compulsory jumps, chains of jumps, crowning (which ends a jump), kings, losing with no move, the draw rule and old saves, checks MinnieMax against a plain search on endings with a forced result, and plays random games.
+Tests: `npm install`, then `npm test`. `tests/checkers.test.js` checks that the last move is found in random games. It also checks moves, compulsory jumps, chains of jumps, crowning (which ends a jump), kings, losing with no move, the draw rule and old saves, checks MinnieMax against a plain search on endings with a forced result, and plays random games.

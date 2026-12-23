@@ -1,5 +1,5 @@
 const C = window.Checkers;
-const STORAGE_KEY = "checkershelper";
+const STORAGE_KEY = "checkershelper", FLIP_KEY = "checkershelper-flipped";
 const NEXT_PIECE = { ".": "b", b: "B", B: "r", r: "R", R: "." };
 const COLOR_CLASS = { b: "black", r: "ps-dot--red" }; // the plain .ps-dot is already the dark piece color
 const PIECE_NAME = { b: "black", B: "black king", r: "red", R: "red king" };
@@ -8,6 +8,8 @@ const CROWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentCo
 const boardEl = document.getElementById("board");
 const statusEl = document.getElementById("status");
 const hintEl = document.getElementById("hint");
+const flipEl = document.getElementById("flip");
+const undoEl = document.getElementById("undo");
 const turnEl = document.getElementById("switch-turn");
 const editEl = document.getElementById("edit");
 const clearEl = document.getElementById("clear");
@@ -15,6 +17,7 @@ const clearEl = document.getElementById("clear");
 let scores = null;   // every move with its score, best first, for the position shown
 let picked = null;   // the squares of the move being made so far: [from, landing, ...]
 let cells = [];
+let flipped = false; // is the board turned around, for someone sitting on the other side?
 
 /* ---------- the position ---------- */
 
@@ -29,10 +32,21 @@ const shown = (minnie) => (minnie.editing ? { state: C.stateFor(minnie.editing.s
 
 const sameStart = (move, path) => path.every((sq, k) => move[k] === sq);
 
+/* ---------- which way up ---------- */
+
+/** The squares in the order they're on the screen. */
+const inOrder = () => (flipped ? cells.slice().reverse() : cells);
+
+/** Show the board from Black's side (false) or Red's (true). */
+function turnAround(way) {
+  flipped = way;
+  boardEl.append(...inOrder());
+}
+
 /* ---------- the keyboard ---------- */
 
 // Arrow keys go to the next place that can be used, and the keyboard keeps its place when one turns off.
-const keys = Playset.grid.keys(boardEl, { cells: () => cells, cols: 8 });
+const keys = Playset.grid.keys(boardEl, { cells: () => inOrder(), cols: 8 });
 
 /* ---------- drawing ---------- */
 
@@ -66,6 +80,9 @@ function render(minnie) {
   const movable = new Set(moves.map((m) => m[0]));
   const at = picked ? picked[picked.length - 1] : -1;
 
+  // The last move, until the next one is being picked.
+  const last = minnie.editing || picked ? null : C.lastMove(minnie.history);
+
   cells.forEach((el, i) => {
     let piece = state.b[i];
     if (picked && i === picked[0] && i !== at) piece = ".";
@@ -82,6 +99,8 @@ function render(minnie) {
     el.classList.toggle("target", targets.has(i));
     el.classList.toggle("step", bestSteps.has(i));
     el.classList.toggle("jumped", jumpedSoFar.has(i));
+    const cameFrom = !!last && i === last[0], wentTo = !!last && i === last[last.length - 1];
+    el.classList.toggle("last", cameFrom || wentTo);
     const tappable = minnie.editing ? C.dark(i) : targets.has(i) || movable.has(i);
     el.disabled = !tappable;
     el.tabIndex = tappable ? 0 : -1;
@@ -91,6 +110,8 @@ function render(minnie) {
     else if (targets.has(i)) label += ", move here";
     else if (best && i === best[0]) label += ", best move: this piece";
     else if (best && i === best[best.length - 1]) label += ", best move: to here";
+    if (wentTo) label += ", last move: to here";
+    else if (cameFrom) label += ", last move: from here";
     el.setAttribute("aria-label", label);
   });
 
@@ -104,6 +125,7 @@ function render(minnie) {
   else statusEl.innerHTML = `<span class="ps-dot ${COLOR_CLASS[s]}"></span>${C.NAMES[s]} to move`;
 
   hintEl.textContent = hintText(minnie, state, player, over, !minnie.shouldShowBestMove(), aiTurn, moves);
+  undoEl.disabled = !minnie.canUndo();
   turnEl.textContent = C.NAMES[C.symbolOf(C.other(player))] + "'s turn instead";
   turnEl.disabled = aiTurn;
   editEl.textContent = minnie.editing ? "Done" : "Edit board";
@@ -191,6 +213,7 @@ function stopEditing(minnie) {
 }
 
 buildBoard();
+turnAround(Playset.store.read(FLIP_KEY, false) === true);
 
 new MinnieMax({
   el: document.querySelector(".minniemax"),
@@ -219,6 +242,12 @@ new MinnieMax({
       }
       tap(minnie, i);
     });
+    flipEl.addEventListener("click", () => {
+      turnAround(!flipped);
+      Playset.store.write(FLIP_KEY, flipped);
+      render(minnie);
+    });
+    undoEl.addEventListener("click", () => minnie.undo());
     turnEl.addEventListener("click", () => switchTurn(minnie));
     editEl.addEventListener("click", () => (minnie.editing ? stopEditing(minnie) : minnie.startEditing()));
     clearEl.addEventListener("click", () => {

@@ -163,5 +163,29 @@ function forced(state, player, depth) {
     check(`games end in a win or a draw, pieces only on dark squares, captures as counted (${fuzz} games)`, ok === fuzz, ok);
   });
 
+  {
+    /* ---------- the last move, marked on the board ---------- */
+    const G = require("../checkers.js");
+    let wrong = 0, found = 0, all = 0;
+    for (let g = 0; g < 30; g++) {
+      const history = [{ state: G.initialState(), player: 1 }];
+      for (let k = 0; k < 60; k++) {
+        const { state, player } = history[history.length - 1], moves = G.isOver(state) ? [] : G.getMoves(state, player);
+        if (!moves.length) break;
+        const m = moves[Math.floor(Math.random() * moves.length)], next = G.getNextState(state, player, m);
+        history.push(next);
+        const last = G.lastMove(history);
+        all++;
+        if (last === null || !(last[0] === m[0] && last[last.length - 1] === m[m.length - 1])) wrong++;
+        else found++;
+      }
+    }
+    eq("the last move is found in random games", wrong, 0);
+    check("every time", found === all, { found, all });
+    const start = { state: G.initialState(), player: 1 };
+    eq("no last move in a new game", G.lastMove([start]), null);
+    eq("or when nothing changed", G.lastMove([start, start]), null);
+  }
+
   done();
 })();
