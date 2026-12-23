@@ -109,25 +109,3 @@
 .board.over .square > .ps-dot {
   opacity: 0.8;
 }
-
-/* ---------- help ---------- */
-
-.hint {
-  margin: var(--ps-space-4) 6px 0;
-  min-height: 2.8em;
-  text-align: center;
-}
-
-/* ---------- tools ---------- */
-
-.tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ps-space-2);
-  justify-content: center;
-  margin-top: var(--ps-space-4);
-}
-
-@media (min-width: 960px) {
-  .ps-pane > .tools { margin-top: 0; }
-}
