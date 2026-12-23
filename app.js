@@ -153,6 +153,87 @@ function hintText(minnie, state, player, over, playing, aiTurn, moves) {
   return `Best move, looking ${scores[0].depth === 1 ? "1 move" : `${scores[0].depth} moves`} ahead: ${what}.`;
 }
 
+/* ---------- showing a move happen ---------- */
+
+/** How many times normal speed to play: the switch in the header (speed.js, shared by all the apps). */
+const rate = () => window.AnimationSpeed?.rate() ?? 1;
+let played = null; // the move just tapped in, and how much of it the board showed already, for animate()
+let seen = null;   // the last step drawn, so only a new move is animated
+let moving = [];   // the animations running now
+
+function run(el, frames, options) {
+  const a = el.animate(frames, { fill: "backwards", ...options });
+  a.playbackRate = rate();
+  moving.push(a);
+  return a;
+}
+
+/** Stop what's playing: the board is up to date already, so it's just drawn as it is. */
+function stopMoving() {
+  moving.forEach((a) => a.cancel());
+  moving = [];
+}
+
+const isCalm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Slide the piece on the last square of `path` there from the first, one stop at a time. Returns when it lands on each. */
+function slide(path) {
+  const to = cells[path[path.length - 1]];
+  const at = (a, b = a, grow = "") =>
+    `translate(${(cells[a].offsetLeft + cells[b].offsetLeft) / 2 - to.offsetLeft}px, ${(cells[a].offsetTop + cells[b].offsetTop) / 2 - to.offsetTop}px)${grow}`;
+  const hops = path.length - 1, jumps = C.captured(path).length > 0, each = jumps ? 340 : 240;
+  const frames = [];
+  for (let k = 0; k < hops; k++) {
+    frames.push({ transform: at(path[k]), zIndex: 2, offset: k / hops, easing: jumps ? "ease-in" : "ease-in-out" });
+    // Halfway over the piece it takes, it's a little bigger: lifted off the board.
+    if (jumps) frames.push({ transform: at(path[k], path[k + 1], " scale(1.18)"), zIndex: 2, offset: (k + 0.5) / hops, easing: "ease-out" });
+  }
+  frames.push({ transform: "none", zIndex: 2, offset: 1 });
+  run(to.firstChild, frames, { duration: each * hops });
+  return path.slice(1).map((_, k) => each * (k + 1));
+}
+
+/**
+ * Show the last move happening: the piece slides to where it stops, one jump at a time, and each
+ * piece it takes goes as it's jumped. The board underneath is already up to date.
+ * Only for a new move, not for Undo, editing or a reload.
+ */
+function animate(minnie) {
+  const { history } = minnie;
+  const now = history[history.length - 1], before = history[history.length - 2];
+  if (now === seen) return; // only a setting changed
+  const isNew = !!before && before === seen, mine = played;
+  seen = now;
+  played = null;
+  stopMoving();
+  if (!isNew || isCalm()) return;
+  const move = mine ? mine.move : C.lastMove(history);
+  if (!move) return; // the board was edited, or the turn handed over
+  const already = mine ? mine.already : 0; // jumps made with earlier taps have been shown
+  const landings = slide(move.slice(already));
+  const end = landings[landings.length - 1];
+
+  C.captured(move).forEach((i, k) => {
+    const piece = before.state.b[i], ghost = document.createElement("div");
+    ghost.className = "square ghost";
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.innerHTML = `<span class="ps-dot ${COLOR_CLASS[C.sideOf(piece)]}">${C.isKing(piece) ? CROWN : ""}</span>`;
+    ghost.style.left = cells[i].offsetLeft + "px";
+    ghost.style.top = cells[i].offsetTop + "px";
+    boardEl.append(ghost);
+    const shownBefore = k < already;
+    const gone = run(ghost, [{ opacity: shownBefore ? 0.35 : 1, transform: "none" }, { opacity: 0, transform: "scale(0.6)" }],
+      { delay: shownBefore ? 0 : landings[k - already] - 170, duration: 260, easing: "ease-in" });
+    gone.onfinish = gone.oncancel = () => ghost.remove();
+  });
+
+  // A man that's just been crowned gets its crown once it's there.
+  const to = move[move.length - 1], crown = cells[to].querySelector("svg");
+  if (crown && !C.isKing(before.state.b[move[0]])) run(crown, [{ opacity: 0, transform: "scale(2)" }, { opacity: 1, transform: "none" }], { delay: end, duration: 220 });
+
+  minnie.minMoveTime = (end + 450) / rate(); // MinnieMax's next move waits for this one to play out
+}
+
 /* ---------- thinking ---------- */
 
 function think(minnie) {
@@ -168,11 +249,12 @@ function think(minnie) {
 
 /* ---------- moves and tools ---------- */
 
-/** Play a whole move. */
-function play(minnie, move) {
+/** Play a whole move. `already` is how many of its jumps the board shows by now, from earlier taps. */
+function play(minnie, move, already = 0) {
   if (minnie.editing || minnie.isAiTurn() || minnie.isDrawByRepetition()) return false;
   const { state, player } = current(minnie);
   if (C.isOver(state) || !C.isLegal(state, player, move)) return false;
+  played = { move, already };
   const next = C.getNextState(state, player, move);
   minnie.pushState(next.state, next.player); // onChange thinks about the new board
   return true;
@@ -189,9 +271,12 @@ function tap(minnie, i) {
     const options = moves.filter((m) => sameStart(m, next));
     if (options.length) {
       const done = options.find((m) => m.length === next.length);
-      if (done) return play(minnie, done);
+      if (done) return play(minnie, done, picked.length - 1);
       picked = next;
-      return render(minnie);
+      render(minnie);
+      stopMoving();
+      if (!isCalm()) slide(picked.slice(-2));
+      return;
     }
     if (picked.length > 1) return; // partway through a chain of jumps: it has to go on
   }
@@ -228,7 +313,10 @@ new MinnieMax({
     const ok = C.normalize(state, player);
     return !!state && ok.b === state.b && ok.q === state.q && ok.w === state.w && ok.d === state.d;
   },
-  onChange: ({ minnie }) => think(minnie),
+  onChange: ({ minnie }) => {
+    think(minnie);
+    animate(minnie);
+  },
   onReady: ({ minnie }) => {
     boardEl.addEventListener("click", (e) => {
       const sq = e.target.closest(".square");
@@ -249,6 +337,7 @@ new MinnieMax({
     });
     undoEl.addEventListener("click", () => minnie.undo());
     turnEl.addEventListener("click", () => switchTurn(minnie));
+    editEl.addEventListener("click", stopMoving);
     editEl.addEventListener("click", () => (minnie.editing ? stopEditing(minnie) : minnie.startEditing()));
     clearEl.addEventListener("click", () => {
       if (!minnie.editing) return;

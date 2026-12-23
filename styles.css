@@ -12,8 +12,10 @@
   box-shadow: 0 0 0 4px var(--ps-surface-3);
   display: grid;
   grid-template-columns: repeat(8, var(--sq));
+  isolation: isolate;
   margin: 4px auto;
   overflow: hidden;
+  position: relative;
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
@@ -49,6 +51,13 @@
 
 .square > .ps-dot.black.is-suggested {
   box-shadow: 0 0 0 2px var(--ps-ring-gap), 0 0 0 4px var(--ps-accent);
+}
+
+/* A piece just jumped, on its way off the board (app.js adds these). */
+.square.ghost {
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
 }
 
 /* A king: a crown on the piece. */

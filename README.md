@@ -1,7 +1,7 @@
 # Checkers Helper
 
 1. Go here: https://bracketdash.github.io/checkers/
-2. Play the game as normal, by American rules: tap a piece, then where to move it. For a chain of jumps, tap each landing in turn. Black goes first, from the bottom of the board. The last move is marked in yellow, where the piece was and where it went. Sitting on Red's side? Tap the arrows above the board to turn it around.
+2. Play the game as normal, by American rules: tap a piece, then where to move it. For a chain of jumps, tap each landing in turn. Black goes first, from the bottom of the board. The piece slides there, one jump at a time, and the ones it takes go as they're jumped. The last move is marked in yellow, where the piece was and where it went. The arrow at the top right switches between normal and fast animations. (If your device is set to reduce motion, the pieces just change places.) Sitting on Red's side? Tap the arrows above the board to turn it around.
 3. Only pieces that can move can be tapped, and when a jump is there to be made, only the pieces that can jump: jumping is compulsory.
 4. See the best next move: the ringed piece goes to the faint one, stopping on the small marks along the way for a chain of jumps. The hint says how the game will go: a forced win (and how soon), or the best try when it's lost.
 5. To match a game already in progress, tap Edit board, tap dark squares to change them (black, black king, red, red king, empty), then tap Done. Switch whose turn it is at any time and undo moves (on a phone, with the arrow beside whose turn it is).
