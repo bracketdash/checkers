@@ -1,5 +1,5 @@
 const C = window.Checkers;
-const STORAGE_KEY = "checkershelper", FLIP_KEY = "checkershelper-flipped";
+const STORAGE_KEY = "checkers", FLIP_KEY = "checkers-flipped";
 const NEXT_PIECE = { ".": "b", b: "B", B: "r", r: "R", R: "." };
 const COLOR_CLASS = { b: "black", r: "ps-dot--red" }; // the plain .ps-dot is already the dark piece color
 const PIECE_NAME = { b: "black", B: "black king", r: "red", R: "red king" };
